@@ -51,7 +51,7 @@ services:
       db: { condition: service_healthy }
     deploy:
       resources:
-        limits: { cpus: "0.50", memory: 128M, pids: 100 }
+        limits: { cpus: "0.50", memory: 256M, pids: 100 }   # 128M caused worker crashes (see Troubleshooting log)
 
   db:
     <<: *hardening
