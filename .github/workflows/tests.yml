@@ -1,0 +1,44 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  segmentation-and-hardening:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: 03-three-tier
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Create .env with a random password (never committed)
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 16)/" .env
+
+      - name: Build and start the stack, wait for healthchecks
+        run: docker compose up -d --build --wait --wait-timeout 120
+
+      - name: Show containers
+        run: docker compose ps
+
+      - name: Smoke test through nginx
+        run: |
+          curl -fsS localhost:8080/api/health
+          curl -fsS -X POST -H 'Content-Type: application/json' -d '{"text":"from CI"}' localhost:8080/api/notes
+          curl -fsS localhost:8080/api/notes
+
+      - name: Run the 23 segmentation and hardening checks
+        working-directory: .
+        run: bash tests/test-segmentation.sh
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --tail 50
+
+      - name: Tear down
+        if: always()
+        run: docker compose down -v

@@ -1,5 +1,7 @@
 # docker-labs
 
+![tests](https://github.com/ndubuisipaul460-tech/docker-labs/actions/workflows/tests.yml/badge.svg)
+
 Docker from the basics to a small production-style stack, built and tested on my own Windows laptop.
 
 ## What this lab proves
@@ -82,6 +84,8 @@ Stop it with `docker compose down` (keeps the data) or `docker compose down -v` 
 ```bash
 bash tests/test-segmentation.sh
 ```
+
+The same test runs in GitHub Actions on every push (see the badge at the top): it builds the stack on Ubuntu, waits for the healthchecks, and runs all 23 checks.
 
 Real output from my laptop:
 
