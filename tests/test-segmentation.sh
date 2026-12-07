@@ -45,9 +45,15 @@ expect_fail "database port 5432 is not published on the host" \
 echo
 echo "[3] Hardening"
 for c in "$WEB" "$API" "$DB"; do
-  uid=$(docker exec "$c" id -u)
-  if [ "$uid" != "0" ]; then ok "$c runs as non-root (uid $uid)"; else bad "$c runs as root"; fi
-  expect_fail "$c root filesystem is read-only" docker exec "$c" touch /should-fail
+  uid=$(docker exec "$c" id -u 2>/dev/null)
+  # an empty uid means the container is not running: that must FAIL, not pass
+  if [ -n "$uid" ] && [ "$uid" != "0" ]; then ok "$c runs as non-root (uid $uid)"; else bad "$c runs as root or is not running (uid '$uid')"; fi
+  # check the container is running first, so a stopped container cannot "pass"
+  if [ "$(docker inspect -f '{{.State.Running}}' "$c")" = "true" ]; then
+    expect_fail "$c root filesystem is read-only" docker exec "$c" touch /should-fail
+  else
+    bad "$c is not running"
+  fi
   health=$(docker inspect -f '{{.State.Health.Status}}' "$c")
   if [ "$health" = "healthy" ]; then ok "$c healthcheck is healthy"; else bad "$c health is '$health'"; fi
   mem=$(docker inspect -f '{{.HostConfig.Memory}}' "$c")
